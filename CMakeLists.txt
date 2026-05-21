@@ -52,6 +52,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         ${CMAKE_SOURCE_DIR}/Core/Src/gripper.cpp
 
         
+        ${CMAKE_SOURCE_DIR}/robotlib/sensors/as5600.cpp
         # ${CMAKE_SOURCE_DIR}/robotlib/communication/uart.cpp
         # ${CMAKE_SOURCE_DIR}/robotlib/crypto/easy_crc.c
         

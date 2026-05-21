@@ -8,7 +8,7 @@ Gripper gripper;
 
 void Gripper::gripper_init()
 {
-
+    
 }
 
 void Gripper::gripper_run()
