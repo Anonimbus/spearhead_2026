@@ -5,6 +5,7 @@
 #include "main.h"
 #include "gpio.h"
 // #include "adc.h"
+#include "can.h"
 #include "i2c.h"
 #include "usart.h"
 #include "tim.h"
@@ -13,11 +14,14 @@
 // #include "sensors/as5600_adc.hpp"
 #include "actuators/motor.hpp"
 #include "controllers/pid.hpp"
+#include "communication/can.hpp"
 
 #define ROBOT_LOOP_TIME_MS 10
-#define MAX_MOTOR_OMEGA 10
-#define PID_TOLERANCE 0.01
+#define MAX_MOTOR_OMEGA 100.0f
+#define MAX_MOTOR_PWM 1.0f
+#define PID_TOLERANCE 1
 
+CANFrame frame;
 class Gripper
 {
 public:
@@ -28,9 +32,13 @@ public:
 
     PID pid;
     AS5600 encoder;
+    Motor motor;
+    CAN can;
 
     void gripper_init();
     void gripper_run();
+    float uint_to_float(uint32_t x, float xmin, float xmax, uint8_t bits);
+    uint32_t float_to_uint(float x, float xmin, float xmax, uint8_t bits);
 };
 
 extern "C"

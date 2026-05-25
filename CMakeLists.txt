@@ -20,8 +20,6 @@ endif()
 
 # Set the project name
 set(CMAKE_PROJECT_NAME scroll_gripper)
-
-# Include toolchain file
 include("cmake/gcc-arm-none-eabi.cmake")
 
 # Enable compile command to ease indexing with e.g. clangd
@@ -54,6 +52,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         ${CMAKE_SOURCE_DIR}/robotlib/sensors/as5600.cpp
         ${CMAKE_SOURCE_DIR}/robotlib/controllers/pid.cpp
         ${CMAKE_SOURCE_DIR}/robotlib/actuators/motor.cpp
+        ${CMAKE_SOURCE_DIR}/robotlib/communication/can.cpp
         # ${CMAKE_SOURCE_DIR}/robotlib/communication/uart.cpp
         # ${CMAKE_SOURCE_DIR}/robotlib/crypto/easy_crc.c
         
