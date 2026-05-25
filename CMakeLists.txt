@@ -51,8 +51,9 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
         ${CMAKE_SOURCE_DIR}/Core/Src/gripper.cpp
 
-        
         ${CMAKE_SOURCE_DIR}/robotlib/sensors/as5600.cpp
+        ${CMAKE_SOURCE_DIR}/robotlib/controllers/pid.cpp
+        ${CMAKE_SOURCE_DIR}/robotlib/actuators/motor.cpp
         # ${CMAKE_SOURCE_DIR}/robotlib/communication/uart.cpp
         # ${CMAKE_SOURCE_DIR}/robotlib/crypto/easy_crc.c
         
@@ -74,7 +75,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     __FPU_PRESENT=1U # For having FPU
-    ARM_MATH_CM4
+    ARM_MATH_CM3
 )
 
 # Add linked libraries
