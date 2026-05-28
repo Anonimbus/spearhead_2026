@@ -4,7 +4,7 @@
         {
             "name": "OpenOCD Debug",
             "cwd": "${workspaceFolder}",
-            "executable": "${workspaceFolder}/build/scrollGripper.elf",
+            "executable": "${workspaceFolder}/build/scroll_gripper2026.elf",
             "request": "launch",
             "type": "cortex-debug",
             "runToEntryPoint": "main",

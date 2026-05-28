@@ -1,1 +1,1 @@
-STM32_Programmer_CLI -c port=swd  -w build/SCROLL_GRIPPER.bin 0x8000000 -v -rst
+STM32_Programmer_CLI -c port=swd  -w build/scroll_gripper2026.bin 0x8000000 -v -rst

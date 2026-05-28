@@ -12,7 +12,8 @@ Gripper gripper;
 void Gripper::gripper_init()
 {
     robot_loop_tick = HAL_GetTick();
-    encoder.init();
+    // encoder.init();
+    can.init();
 }
 
 void Gripper::gripper_run()
@@ -20,16 +21,19 @@ void Gripper::gripper_run()
     if (HAL_GetTick() - robot_loop_tick <= ROBOT_LOOP_TIME_MS)
         return;
     robot_loop_tick = HAL_GetTick();
+
     encoder.receive();
-    current_angle = encoder.get_cumulative_angle_degrees();
+    current_angle = encoder.get_cumulative_relative_angle_radians();
     pid.input = current_angle;
+
     if (can.get_received_data(frame))
     {
         uint8_t response_frame[8] = {0};
-        uint16_t angle_uint = float_to_uint(current_angle, -12.5f, 12.5f, 16);
-        response_frame[0] = (angle_uint >> 8) & 0xFF;
-        response_frame[1] = angle_uint & 0xFF;
-        gripper.pid.setpoint = gripper.uint_to_float(frame.data[0], -12.5f, 12.5f, 16);
+        uint16_t temp_angle = float_to_uint(current_angle, -12.5f, 12.5f, 16);
+        response_frame[0] = (temp_angle >> 8) & 0xFF;
+        response_frame[1] = temp_angle & 0xFF;
+        temp_angle=frame.data[0] | (frame.data[1] << 8);
+        gripper.pid.setpoint =uint_to_float(temp_angle, -12.5f, 12.5f, 16);
         gripper.can.transmit(frame.id, frame.is_ext,response_frame);
     }
 
@@ -37,6 +41,7 @@ void Gripper::gripper_run()
     {
         motor.set_speed((pid.output / MAX_MOTOR_OMEGA) * MAX_MOTOR_PWM);
     }
+
 }
 float Gripper::uint_to_float(uint32_t x_int, float xmin, float xmax, uint8_t bits)
 {
@@ -71,9 +76,16 @@ void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *i2ch)
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
+    static uint32_t blink_count=0;
     if (hcan->Instance == gripper.can.get_can_instance())
     {
+        if(blink_count>5){
+            HAL_GPIO_TogglePin(GPIOC,GPIO_PIN_13);
+            blink_count=0;
+        }
+        blink_count++;
         gripper.can.process_receive_callback();
+
     }
 }
 
@@ -91,6 +103,7 @@ void HAL_CAN_TxMailbox1CompleteCallback(CAN_HandleTypeDef *hcan)
         gripper.can.process_transmit_callback();
     }
 }
+
 void HAL_CAN_TxMailbox2CompleteCallback(CAN_HandleTypeDef *hcan)
 {
     if (hcan->Instance == gripper.can.get_can_instance())
