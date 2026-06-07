@@ -32,10 +32,12 @@ void Gripper::gripper_run()
     if (can.get_received_data(frame))
     {
         uint8_t response_frame[CAN_MAX_DATA_SIZE] = {0};
+        
         // Response frame packing
         uint16_t temp_angle = float_to_uint(current_angle, -12.5f, 12.5f, 16);
         response_frame[1] = (temp_angle >> 8) & 0xFF;
         response_frame[2] = temp_angle & 0xFF;
+        
         // Transmission frame parsing
         temp_angle = ((uint16_t)frame.data[0] << 8) | frame.data[1];
         if(temp_angle>0.0f && temp_angle <1.0f)
