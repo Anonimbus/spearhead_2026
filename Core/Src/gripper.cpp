@@ -16,9 +16,10 @@ void Gripper::gripper_init()
     can.init();
     pid.init();
     motor.init();
-    pid.setpoint = 5.07f;
+    pid.setpoint = 5.85f;
+    //Open to grab 5.85
     //Grab 5.15f
-    //Just loose 5.25f
+    //Grab 5.25f
 
 }
 
@@ -37,7 +38,13 @@ void Gripper::gripper_run()
         response_frame[2] = temp_angle & 0xFF;
         // Transmission frame parsing
         temp_angle = ((uint16_t)frame.data[0] << 8) | frame.data[1];
-        // pid.setpoint = uint_to_float(temp_angle, -12.5f, 12.5f, 16);
+        if(temp_angle>0.0f && temp_angle <1.0f)
+            pid.setpoint = 5.85f;
+        else if(temp_angle>=1.0f && temp_angle <2.0f)
+            pid.setpoint = 5.25f;
+        else if(temp_angle>=2.0f && temp_angle <3.0f)
+            pid.setpoint = 5.15f;
+
         can.transmit(frame.id, frame.is_ext, response_frame);
     }
 
@@ -64,6 +71,7 @@ void Gripper::gripper_run()
         }
     }
 }
+
 float Gripper::uint_to_float(uint32_t x_int, float xmin, float xmax, uint8_t bits)
 {
     float span = xmax - xmin;
