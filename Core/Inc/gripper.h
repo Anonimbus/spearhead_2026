@@ -18,7 +18,7 @@
 #define ROBOT_LOOP_TIME_MS 10
 #define MAX_MOTOR_OMEGA 8.0f
 #define MAX_MOTOR_PWM 0.5f
-#define PID_TOLERANCE 1
+#define PID_TOLERANCE 0.05f
 
 CANFrame frame;
 class Gripper

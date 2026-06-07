@@ -2,9 +2,9 @@
 
 Gripper::Gripper()
 {
-    pid = PID(1.0f, 0.0f, 0.0f, -MAX_MOTOR_OMEGA, MAX_MOTOR_OMEGA, ROBOT_LOOP_TIME_MS, PID_TOLERANCE);
+    pid = PID(35.0f, 0.0f, 0.0f, -MAX_MOTOR_OMEGA, MAX_MOTOR_OMEGA, ROBOT_LOOP_TIME_MS, PID_TOLERANCE);
     encoder = AS5600(&hi2c1);
-    motor = Motor(&htim1, TIM_CHANNEL_3, GPIOA, GPIO_PIN_9, false, true);
+    motor = Motor(&htim1, TIM_CHANNEL_3, GPIOA, GPIO_PIN_9, false, false);
     can = CAN(&hcan, 5, 0x7FF, false, 8, 8);
 };
 Gripper gripper;
@@ -16,7 +16,10 @@ void Gripper::gripper_init()
     can.init();
     pid.init();
     motor.init();
-    pid.setpoint = 1.6f;
+    pid.setpoint = 5.07f;
+    //Grab 5.15f
+    //Just loose 5.25f
+
 }
 
 void Gripper::gripper_run()
@@ -24,7 +27,6 @@ void Gripper::gripper_run()
     if (HAL_GetTick() - robot_loop_tick <= ROBOT_LOOP_TIME_MS)
         return;
     robot_loop_tick = HAL_GetTick();
-    pid.setpoint = 1.6f;
 
     if (can.get_received_data(frame))
     {
@@ -34,10 +36,11 @@ void Gripper::gripper_run()
         response_frame[1] = (temp_angle >> 8) & 0xFF;
         response_frame[2] = temp_angle & 0xFF;
         // Transmission frame parsing
-        temp_angle = frame.data[1] | (frame.data[2] << 8);
+        temp_angle = ((uint16_t)frame.data[0] << 8) | frame.data[1];
         // pid.setpoint = uint_to_float(temp_angle, -12.5f, 12.5f, 16);
         can.transmit(frame.id, frame.is_ext, response_frame);
     }
+
     if (encoder.receive())
     {
         encoder_fail_count = 0;
@@ -48,11 +51,12 @@ void Gripper::gripper_run()
             motor.set_speed((pid.output / MAX_MOTOR_OMEGA) * MAX_MOTOR_PWM);
         }
     }
+
     else
     {
         encoder_fail_count++;
 
-        if (encoder_fail_count >= 20)
+        if (encoder_fail_count >= 10)
         {
             motor.set_speed(0.0f);
             recover_i2c();
@@ -87,7 +91,7 @@ void Gripper::recover_i2c()
     GPIO_InitStruct.Pin = GPIO_PIN_6;
     HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-    // Configure SDA too
+    // Configure SDA 
     GPIO_InitStruct.Pin = GPIO_PIN_7;
     HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
@@ -123,13 +127,7 @@ void run_robot()
     }
 }
 
-void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *i2ch)
-{
-    if (i2ch->Instance == (gripper.encoder.get_i2c_instance()))
-    {
-        gripper.encoder.init();
-    }
-}
+
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
