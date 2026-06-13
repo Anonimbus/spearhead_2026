@@ -6,11 +6,14 @@ if [[ "$1" == "clean" ]]; then
     rm -rf build
 fi
 
-if [ ! -d "build" ]; then
-    mkdir build
-fi
+mkdir -p build
 
 cd build
-cmake ..
-make -j
+
+cmake .. \
+    -DCMAKE_TOOLCHAIN_FILE=../cmake/gcc-arm-none-eabi.cmake \
+    -DCMAKE_BUILD_TYPE=Debug
+
+make -j$(nproc)
+
 cd ..

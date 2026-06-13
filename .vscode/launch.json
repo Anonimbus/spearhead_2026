@@ -8,14 +8,14 @@
             "request": "launch",
             "type": "cortex-debug",
             "runToEntryPoint": "main",
-            "device": "STM32F102C8T6",
+            "device": "STM32F103C8T6",
             "interface": "swd",
             "servertype": "openocd",
             "configFiles": [
                 "interface/stlink-v2-1.cfg",
                 "target/stm32f1x.cfg"
             ],
-            "gdbPath": "/usr/bin/arm-none-eabi-gdb"
+            "gdbPath": "/usr/bin/gdb-multiarch"
         }
     ]
 }

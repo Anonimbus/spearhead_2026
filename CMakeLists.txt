@@ -20,7 +20,6 @@ endif()
 
 # Set the project name
 set(CMAKE_PROJECT_NAME scroll_gripper2026)
-include("cmake/gcc-arm-none-eabi.cmake")
 # Enable compile command to ease indexing with e.g. clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
@@ -48,10 +47,12 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
         ${CMAKE_SOURCE_DIR}/Core/Src/gripper.cpp
 
-        ${CMAKE_SOURCE_DIR}/robotlib/sensors/as5600.cpp
         ${CMAKE_SOURCE_DIR}/robotlib/controllers/pid.cpp
         ${CMAKE_SOURCE_DIR}/robotlib/actuators/motor.cpp
+        ${CMAKE_SOURCE_DIR}/robotlib/actuators/servo.cpp
         ${CMAKE_SOURCE_DIR}/robotlib/communication/can.cpp
+        ${CMAKE_SOURCE_DIR}/robotlib/sensors/encoder.cpp
+
         # ${CMAKE_SOURCE_DIR}/robotlib/communication/uart.cpp
         # ${CMAKE_SOURCE_DIR}/robotlib/crypto/easy_crc.c
         
@@ -96,4 +97,6 @@ add_custom_target(bin ALL
     DEPENDS ${CMAKE_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
     COMMENT "Generating binary file"
 )
-target_link_options(${PROJECT_NAME} PRIVATE "-u_printf_float")
+target_link_options(${PROJECT_NAME} PRIVATE 
+    "-u_printf_float"
+)
