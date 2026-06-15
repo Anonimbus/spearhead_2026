@@ -5,7 +5,7 @@ Gripper::Gripper()
 {
     pid = PID(KP_VAL, 0.0f, KD_VAL, -MAX_MOTOR_OMEGA, MAX_MOTOR_OMEGA, ROBOT_LOOP_TIME_MS, PID_TOLERANCE);
     enc = Encoder(&ENC1_TIMER, ENC_CPR, ROBOT_LOOP_TIME_MS);
-    motor = Motor(&M1_TIM, M1_TIM_CHANNEL, D2_GPIO_Port, D2_Pin, false, false);
+    motor = Motor(&M1_TIM, M1_TIM_CHANNEL, D1_GPIO_Port, D1_Pin, false, false);
     can = CAN(&hcan, 9, 0x7FF, false, 8, 8);
     servo = Servo(&htim3, TIM_CHANNEL_2, 0.0, -50.0f, 50.0f);
 };
@@ -24,10 +24,7 @@ void Gripper::gripper_init()
 
     gripper_state = GripperState::UNKNOWN;
 
-    HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_RESET);
-    HAL_GPIO_WritePin(LED4_GPIO_Port, LED4_Pin, GPIO_PIN_RESET);
 
     // Open to grab 5.85
     // Grab 5.15f
