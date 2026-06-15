@@ -12,20 +12,20 @@
 #include "controllers/pid.hpp"
 #include "communication/can.hpp"
 #include "sensors/encoder.hpp"
+#include <cstring>
 
 #define ROBOT_LOOP_TIME_MS 10
 #define MAX_MOTOR_OMEGA 8.0f
 #define MAX_MOTOR_PWM 0.5f
 #define PID_TOLERANCE 20.0f
+#define M_PI 3.14159265358979323846
 
 #define KP_VAL 0.25f
 #define KI_VAL 0.4f
 #define KD_VAL 0.008f
 
+#define ENC_CPR 2475
 #define HOMING_SPEED 0.05f
-
-#define ENTER_MIT 0xFC;
-#define EXIT_MIT 0xFD;
 
 extern CANFrame frame;
 
@@ -45,9 +45,21 @@ public:
     GripperState gripper_state = GripperState::UNKNOWN;
     int32_t encoder_count = 0;
     int32_t homed_encoder_count = 0;
+    uint8_t can_error_count = 0;
+    uint32_t timer_1;
+    
+    const uint8_t ENTER_MIT[8] = {
+        0xFF, 0xFF, 0xFF, 0xFF,
+        0xFF, 0xFF, 0xFF, 0xFC
+    };
+    const uint8_t EXIT_MIT[8] = {
+        0xFF, 0xFF, 0xFF, 0xFF,
+        0xFF, 0xFF, 0xFF, 0xFD
+    };
     
     bool homed = false;
-    bool IS_PID_ACTIVE = true;
+    bool RELEASE_PID = false;
+    bool ACTUATION_ON = true;
 
     Gripper();
 
@@ -63,8 +75,6 @@ public:
     void move_till_home();
     void hold_upwards();
     void move_to_grabbing_position();
-    void turn_pitch_off();
-    void turn_pitch_on();
 
     void grab_spearhead();
     void release_spearhead();
