@@ -57,14 +57,26 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define P1_Pin GPIO_PIN_0
-#define P1_GPIO_Port GPIOA
-#define LED2_Pin GPIO_PIN_11
+#define IR1_Pin GPIO_PIN_13
+#define IR1_GPIO_Port GPIOC
+#define IR2_Pin GPIO_PIN_1
+#define IR2_GPIO_Port GPIOA
+#define prox1_Pin GPIO_PIN_4
+#define prox1_GPIO_Port GPIOA
+#define prox2_Pin GPIO_PIN_1
+#define prox2_GPIO_Port GPIOB
+#define LED1_Pin GPIO_PIN_10
+#define LED1_GPIO_Port GPIOB
+#define prox3_Pin GPIO_PIN_11
+#define prox3_GPIO_Port GPIOB
+#define LED2_Pin GPIO_PIN_14
 #define LED2_GPIO_Port GPIOB
-#define D1_Pin GPIO_PIN_13
-#define D1_GPIO_Port GPIOB
-#define ServoTim_Pin GPIO_PIN_5
-#define ServoTim_GPIO_Port GPIOB
+#define LED3_Pin GPIO_PIN_15
+#define LED3_GPIO_Port GPIOB
+#define Servo1_Pin GPIO_PIN_6
+#define Servo1_GPIO_Port GPIOB
+#define Servo2_Pin GPIO_PIN_9
+#define Servo2_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
