@@ -31,15 +31,16 @@ extern CANFrame frame;
 
 enum GripperState {
     UNKNOWN,
-    HOME,
-    VERTICALLY_UPWARDS,
-    READY_TO_GRIP,
+    GRABBED,
+    RELEASED
 };
 
 class Gripper
 {
 public:
     uint32_t robot_loop_tick;
+
+    uint8_t prox_data[2];
     
     float current_angle;
     GripperState gripper_state = GripperState::UNKNOWN;
@@ -64,19 +65,12 @@ public:
 
     Gripper();
 
-    PID pid;
-    Motor motor;
     CAN can;
-    Encoder enc;
-    Servo servo;
+    Servo serv1;
+    Servo serv2;
 
     void gripper_init();
-    void home_successful();
     
-    void move_till_home();
-    void hold_upwards();
-    void move_to_grabbing_position();
-
     void grab_spearhead();
     void release_spearhead();
     

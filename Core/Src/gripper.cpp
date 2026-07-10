@@ -3,11 +3,9 @@ CANFrame frame;
 
 Gripper::Gripper()
 {
-    pid = PID(KP_VAL, 0.0f, KD_VAL, -MAX_MOTOR_OMEGA, MAX_MOTOR_OMEGA, ROBOT_LOOP_TIME_MS, PID_TOLERANCE);
-    enc = Encoder(&ENC1_TIMER, ENC_CPR, ROBOT_LOOP_TIME_MS);
-    motor = Motor(&M1_TIM, M1_TIM_CHANNEL, D1_GPIO_Port, D1_Pin, false, false);
     can = CAN(&hcan, 9, 0x7FF, false, 8, 8);
-    servo = Servo(&htim3, TIM_CHANNEL_2, 0.0, -50.0f, 50.0f);
+    serv1 = Servo(&htim4, TIM_CHANNEL_1, 0.0, -50.0f, 50.0f);
+    serv2 = Servo(&htim4, TIM_CHANNEL_4, 0.0, -50.0f, 50.0f);
 };
 Gripper gripper;
 
@@ -17,36 +15,31 @@ void Gripper::gripper_init()
     timer_1 = HAL_GetTick();
     counter_1 = 0;
 
-    enc.init();
     can.init();
-    pid.init();
-    motor.init();
-    servo.init();
+    serv1.init();
+    serv2.init();
 
     gripper_state = GripperState::UNKNOWN;
 
+    HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_RESET);
 
     // Open to grab 5.85
     // Grab 5.15f
     // Grab 5.25f
 }
 
-void Gripper::move_till_home()
-{
-    pid.setpoint = homed_encoder_count;
-    // motor.set_speed(HOMING_SPEED);
-    return;
-}
-
 void Gripper::grab_spearhead()
 {
-    servo.set_pose(27.0f);
+    serv1.set_pose(27.0f);
+    HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_SET);
 }
 
 void Gripper::release_spearhead()
 {
-    servo.set_pose(0.0f);
+    serv1.set_pose(0.0f);
+    HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_RESET);
 }
 
 void Gripper::gripper_run()
@@ -55,19 +48,6 @@ void Gripper::gripper_run()
         return;
     robot_loop_tick = HAL_GetTick();
 
-    // if (!homed)
-    // {
-    //     pid.setpoint = homed_encoder_count;
-    //     homed = true;
-    //     // move_till_home();
-    //     return;
-    // }
-
-    /* Get Encoder count*/
-    enc.reset_encoder_count();
-    encoder_count = enc.get_count_aggregate();
-    pid.input = (float)encoder_count;
-
     /* Data RX-TX from CAN Bus */
 
     if (can.get_received_data(frame))
@@ -75,7 +55,7 @@ void Gripper::gripper_run()
         // RECEPTION CHECK
         if (counter_1++ >= 3)
         {
-            HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+            HAL_GPIO_TogglePin(LED1_GPIO_Port, LED1_Pin);
             counter_1 = 0;
         }
         
@@ -90,12 +70,6 @@ void Gripper::gripper_run()
             HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
 
         }
-
-        if (!ACTUATION_ON)
-        {
-            return;
-        }
-
         /* Recieved frame parsing */
         // Byte  0-1: Desired angle (uint16_t, scaled to -12.5 to 12.5 degrees)
         // Byte 2 and high 4 bits of byte 3: Velocity (uint16_t, scaled to -30 to 30)
@@ -105,9 +79,7 @@ void Gripper::gripper_run()
 
         uint16_t temp_var = ((uint16_t)frame.data[0] << 8) | frame.data[1];
 
-        if (temp_var > 0.0f && temp_var < 1.0f)
-            move_till_home();
-        else if (temp_var >= 10.0f && temp_var < 11.0f)
+        if (temp_var >= 10.0f && temp_var < 11.0f)
             grab_spearhead();
         else if (temp_var >= 11.0f && temp_var < 12.0f)
             release_spearhead();
@@ -119,30 +91,17 @@ void Gripper::gripper_run()
         // Byte 4-5: Torque (uint16_t, scaled to -18 to 18 Nm)
         // Byte 6 : Temperature (uint8_t)
         // Byte 7 : Error Code (uint8_t)
+        
+        prox_data[0] = HAL_GPIO_ReadPin(prox1_GPIO_Port, prox1_Pin);
+        prox_data[1] = HAL_GPIO_ReadPin(prox2_GPIO_Port, prox2_Pin);
 
         uint8_t response_frame[CAN_MAX_DATA_SIZE] = {0};
 
-        current_angle = (encoder_count / ENC_CPR) * 2.0f * M_PI;
-        temp_var = float_to_uint(current_angle, -12.5, 12.5, 16);
-
-        response_frame[1] = (temp_var >> 8) & 0xFF;
-        response_frame[2] = temp_var & 0xFF;
+        response_frame[1] = prox_data[0];
+        response_frame[2] = prox_data[1];
 
         can.transmit(frame.id, frame.is_ext, response_frame);
     }
-
-    /* Implement PID and Actuate motor*/
-    if (!RELEASE_PID && pid.compute())
-        motor.set_speed((pid.output / MAX_MOTOR_OMEGA) * MAX_MOTOR_PWM);
-    else
-        motor.set_speed(0.0f);
-
-    // /* Change PID Values if is in tolerable range*/
-    if (pid.is_allowable_error)
-        pid.setTunings(KP_VAL, KI_VAL, KD_VAL);
-    else
-        pid.setTunings(KP_VAL, 0.0f, KD_VAL);
-
 }
 
 float Gripper::uint_to_float(uint32_t x_int, float xmin, float xmax, uint8_t bits)
