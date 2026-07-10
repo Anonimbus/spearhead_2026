@@ -15,6 +15,7 @@ void Gripper::gripper_init()
 {
     robot_loop_tick = HAL_GetTick();
     timer_1 = HAL_GetTick();
+    counter_1 = 0;
 
     enc.init();
     can.init();
@@ -31,34 +32,16 @@ void Gripper::gripper_init()
     // Grab 5.25f
 }
 
-void Gripper::home_successful()
-{
-    motor.set_speed(0.0f);
-    homed = true;
-    enc.reset_encoder_count();
-    homed_encoder_count = enc.get_count_aggregate();
-    pid.setpoint = (float)homed_encoder_count;
-}
-
 void Gripper::move_till_home()
 {
+    pid.setpoint = homed_encoder_count;
     // motor.set_speed(HOMING_SPEED);
     return;
 }
 
-void Gripper::hold_upwards()
-{
-    pid.setpoint = homed_encoder_count - (ENC_CPR / 2.0f);
-}
-
-void Gripper::move_to_grabbing_position()
-{
-    pid.setpoint = homed_encoder_count - (ENC_CPR * 4.0f / 6.0f);
-}
-
 void Gripper::grab_spearhead()
 {
-    servo.set_pose(30.0f);
+    servo.set_pose(27.0f);
 }
 
 void Gripper::release_spearhead()
@@ -71,7 +54,6 @@ void Gripper::gripper_run()
     if (HAL_GetTick() - robot_loop_tick <= ROBOT_LOOP_TIME_MS)
         return;
     robot_loop_tick = HAL_GetTick();
-
 
     // if (!homed)
     // {
@@ -90,6 +72,13 @@ void Gripper::gripper_run()
 
     if (can.get_received_data(frame))
     {
+        // RECEPTION CHECK
+        if (counter_1++ >= 3)
+        {
+            HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+            counter_1 = 0;
+        }
+        
         if (memcmp(frame.data, ENTER_MIT, 8) == 0)
         {
             ACTUATION_ON = true;
@@ -98,6 +87,8 @@ void Gripper::gripper_run()
         else if (memcmp(frame.data, EXIT_MIT, 8) == 0)
         {
             ACTUATION_ON = false;
+            HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
+
         }
 
         if (!ACTUATION_ON)
@@ -116,15 +107,6 @@ void Gripper::gripper_run()
 
         if (temp_var > 0.0f && temp_var < 1.0f)
             move_till_home();
-        else if (temp_var >= 1.0f && temp_var < 2.0f)
-            hold_upwards();
-        else if (temp_var >= 2.0f && temp_var < 3.0f)
-            move_to_grabbing_position();
-        else if (temp_var >= 3.0f && temp_var < 4.0f)
-            RELEASE_PID = true;
-        else if (temp_var >= 4.0f && temp_var < 5.0f)
-            RELEASE_PID = false;
-
         else if (temp_var >= 10.0f && temp_var < 11.0f)
             grab_spearhead();
         else if (temp_var >= 11.0f && temp_var < 12.0f)

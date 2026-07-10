@@ -47,6 +47,7 @@ public:
     int32_t homed_encoder_count = 0;
     uint8_t can_error_count = 0;
     uint32_t timer_1;
+    uint16_t counter_1;
     
     const uint8_t ENTER_MIT[8] = {
         0xFF, 0xFF, 0xFF, 0xFF,
