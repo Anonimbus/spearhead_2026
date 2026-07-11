@@ -40,14 +40,18 @@ class Gripper
 public:
     uint32_t robot_loop_tick;
 
-    uint8_t prox_data[2];
+    uint8_t prox_data[3] = {(uint8_t)0, (uint8_t)0, (uint8_t)0};
+
+    uint16_t temp_var;
+    float temp;
     
     float current_angle;
     GripperState gripper_state = GripperState::UNKNOWN;
-    int32_t encoder_count = 0;
-    int32_t homed_encoder_count = 0;
+    
     uint8_t can_error_count = 0;
+    
     uint32_t timer_1;
+
     uint16_t counter_1;
     
     const uint8_t ENTER_MIT[8] = {
@@ -71,6 +75,9 @@ public:
 
     void gripper_init();
     
+    float process_prox_data();
+    
+    void grab_test();
     void grab_spearhead();
     void release_spearhead();
     

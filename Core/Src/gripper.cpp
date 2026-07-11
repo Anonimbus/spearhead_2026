@@ -25,21 +25,59 @@ void Gripper::gripper_init()
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_RESET);
 
-    // Open to grab 5.85
-    // Grab 5.15f
-    // Grab 5.25f
+}
+
+float Gripper::process_prox_data()
+{
+    float data = 0.0f;
+
+    prox_data[0] = (uint8_t)(HAL_GPIO_ReadPin(prox1_GPIO_Port, prox1_Pin));
+    prox_data[1] = (uint8_t)(HAL_GPIO_ReadPin(prox2_GPIO_Port, prox2_Pin));
+    prox_data[2] = (uint8_t)(HAL_GPIO_ReadPin(prox3_GPIO_Port, prox3_Pin));
+
+    if (prox_data[0] == (uint8_t)1)
+    {
+        data += 1.0f;
+    };
+    if (prox_data[1] == (uint8_t)1)
+    {
+        data += 2.0f;
+    };
+    if (prox_data[2] == (uint8_t)1)
+    {
+        data += 4.0f;
+    };
+
+    return data;
+}
+
+void Gripper::grab_test()
+{
+    static bool grab = true;
+
+    if (grab && (HAL_GetTick() - timer_1 >= 2000)){
+        grab_spearhead();
+        timer_1 = HAL_GetTick();
+        grab = false;
+    }
+
+    if (!grab && (HAL_GetTick() - timer_1 >= 2000)){
+        release_spearhead();
+        timer_1 = HAL_GetTick();
+        grab = true;
+    }
 }
 
 void Gripper::grab_spearhead()
 {
-    serv1.set_pose(27.0f);
-    HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_SET);
+    serv2.set_pose(25.0f);
+    HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_SET);
 }
 
 void Gripper::release_spearhead()
 {
-    serv1.set_pose(0.0f);
-    HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_RESET);
+    serv2.set_pose(-30.0f);
+    HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
 }
 
 void Gripper::gripper_run()
@@ -48,8 +86,10 @@ void Gripper::gripper_run()
         return;
     robot_loop_tick = HAL_GetTick();
 
-    /* Data RX-TX from CAN Bus */
+    grab_test();
+    return;
 
+    /* Data RX-TX from CAN Bus */
     if (can.get_received_data(frame))
     {
         // RECEPTION CHECK
@@ -58,18 +98,18 @@ void Gripper::gripper_run()
             HAL_GPIO_TogglePin(LED1_GPIO_Port, LED1_Pin);
             counter_1 = 0;
         }
-        
+
         if (memcmp(frame.data, ENTER_MIT, 8) == 0)
         {
             ACTUATION_ON = true;
-            HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_SET);
+            HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
         }
         else if (memcmp(frame.data, EXIT_MIT, 8) == 0)
         {
             ACTUATION_ON = false;
-            HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
-
+            HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
         }
+
         /* Recieved frame parsing */
         // Byte  0-1: Desired angle (uint16_t, scaled to -12.5 to 12.5 degrees)
         // Byte 2 and high 4 bits of byte 3: Velocity (uint16_t, scaled to -30 to 30)
@@ -77,11 +117,12 @@ void Gripper::gripper_run()
         // Byte 5 and high 4 bits of byte 6: Kd (uint16_t, scaled to 0 to 30)
         // Byte 6 low 4 bits and byte 7: Torque limit (uint16_t, scaled -18 Nm to 18 Nm)
 
-        uint16_t temp_var = ((uint16_t)frame.data[0] << 8) | frame.data[1];
+        temp_var = ((uint16_t)frame.data[0] << 8) | frame.data[1];
+        temp = uint_to_float(temp_var, -12.5, 12.5, 16);
 
-        if (temp_var >= 10.0f && temp_var < 11.0f)
+        if (temp >= 10.0f && temp < 11.0f)
             grab_spearhead();
-        else if (temp_var >= 11.0f && temp_var < 12.0f)
+        else if (temp >= 11.0f && temp < 12.0f)
             release_spearhead();
 
         /* Transmission frame packing */
@@ -91,14 +132,14 @@ void Gripper::gripper_run()
         // Byte 4-5: Torque (uint16_t, scaled to -18 to 18 Nm)
         // Byte 6 : Temperature (uint8_t)
         // Byte 7 : Error Code (uint8_t)
-        
-        prox_data[0] = HAL_GPIO_ReadPin(prox1_GPIO_Port, prox1_Pin);
-        prox_data[1] = HAL_GPIO_ReadPin(prox2_GPIO_Port, prox2_Pin);
 
         uint8_t response_frame[CAN_MAX_DATA_SIZE] = {0};
+        
+        temp = process_prox_data();
+        temp_var = float_to_uint(current_angle, -12.5, 12.5, 16);
 
-        response_frame[1] = prox_data[0];
-        response_frame[2] = prox_data[1];
+        response_frame[1] = (temp_var >> 8) & 0xFF;
+        response_frame[2] = temp_var & 0xFF;
 
         can.transmit(frame.id, frame.is_ext, response_frame);
     }

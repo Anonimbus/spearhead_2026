@@ -65,12 +65,12 @@ void Error_Handler(void);
 #define prox1_GPIO_Port GPIOA
 #define prox2_Pin GPIO_PIN_1
 #define prox2_GPIO_Port GPIOB
-#define LED1_Pin GPIO_PIN_10
-#define LED1_GPIO_Port GPIOB
+#define LED2_Pin GPIO_PIN_10
+#define LED2_GPIO_Port GPIOB
 #define prox3_Pin GPIO_PIN_11
 #define prox3_GPIO_Port GPIOB
-#define LED2_Pin GPIO_PIN_14
-#define LED2_GPIO_Port GPIOB
+#define LED1_Pin GPIO_PIN_14
+#define LED1_GPIO_Port GPIOB
 #define LED3_Pin GPIO_PIN_15
 #define LED3_GPIO_Port GPIOB
 #define Servo1_Pin GPIO_PIN_6
