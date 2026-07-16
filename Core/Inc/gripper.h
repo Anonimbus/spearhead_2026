@@ -45,8 +45,7 @@ public:
     uint16_t temp_var;
     float temp;
     
-    float current_angle;
-    GripperState gripper_state = GripperState::UNKNOWN;
+    // GripperState gripper_state = GripperState::UNKNOWN;
     
     uint8_t can_error_count = 0;
     
@@ -70,7 +69,7 @@ public:
     Gripper();
 
     CAN can;
-    Servo serv1;
+    // Servo serv1;
     Servo serv2;
 
     void gripper_init();

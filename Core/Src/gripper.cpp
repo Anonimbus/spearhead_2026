@@ -4,7 +4,7 @@ CANFrame frame;
 Gripper::Gripper()
 {
     can = CAN(&hcan, 9, 0x7FF, false, 8, 8);
-    serv1 = Servo(&htim4, TIM_CHANNEL_1, 0.0, -50.0f, 50.0f);
+    // serv1 = Servo(&htim4, TIM_CHANNEL_1, 0.0, -50.0f, 50.0f);
     serv2 = Servo(&htim4, TIM_CHANNEL_4, 0.0, -50.0f, 50.0f);
 };
 Gripper gripper;
@@ -16,24 +16,23 @@ void Gripper::gripper_init()
     counter_1 = 0;
 
     can.init();
-    serv1.init();
+    // serv1.init();
     serv2.init();
 
-    gripper_state = GripperState::UNKNOWN;
+    // gripper_state = GripperState::UNKNOWN;
 
     HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(LED3_GPIO_Port, LED3_Pin, GPIO_PIN_RESET);
-
 }
 
 float Gripper::process_prox_data()
 {
     float data = 0.0f;
 
-    prox_data[0] = (uint8_t)(HAL_GPIO_ReadPin(prox1_GPIO_Port, prox1_Pin));
-    prox_data[1] = (uint8_t)(HAL_GPIO_ReadPin(prox2_GPIO_Port, prox2_Pin));
-    prox_data[2] = (uint8_t)(HAL_GPIO_ReadPin(prox3_GPIO_Port, prox3_Pin));
+    prox_data[0] = (uint8_t)(!HAL_GPIO_ReadPin(prox1_GPIO_Port, prox1_Pin));
+    prox_data[1] = (uint8_t)(!HAL_GPIO_ReadPin(prox2_GPIO_Port, prox2_Pin));
+    prox_data[2] = (uint8_t)(!HAL_GPIO_ReadPin(prox3_GPIO_Port, prox3_Pin));
 
     if (prox_data[0] == (uint8_t)1)
     {
@@ -55,13 +54,15 @@ void Gripper::grab_test()
 {
     static bool grab = true;
 
-    if (grab && (HAL_GetTick() - timer_1 >= 2000)){
+    if (grab && (HAL_GetTick() - timer_1 >= 2000))
+    {
         grab_spearhead();
         timer_1 = HAL_GetTick();
         grab = false;
     }
 
-    if (!grab && (HAL_GetTick() - timer_1 >= 2000)){
+    if (!grab && (HAL_GetTick() - timer_1 >= 2000))
+    {
         release_spearhead();
         timer_1 = HAL_GetTick();
         grab = true;
@@ -70,13 +71,13 @@ void Gripper::grab_test()
 
 void Gripper::grab_spearhead()
 {
-    serv2.set_pose(25.0f);
+    serv2.set_pose(15.0f);
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_SET);
 }
 
 void Gripper::release_spearhead()
 {
-    serv2.set_pose(-30.0f);
+    serv2.set_pose(-25.0f);
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
 }
 
@@ -86,8 +87,16 @@ void Gripper::gripper_run()
         return;
     robot_loop_tick = HAL_GetTick();
 
-    grab_test();
-    return;
+    // if (HAL_GPIO_ReadPin(prox3_GPIO_Port, prox3_Pin))
+    // {
+    //     grab_spearhead();
+    // }
+    // else
+    // {
+    //     release_spearhead();
+    // }
+
+    // grab_test();
 
     /* Data RX-TX from CAN Bus */
     if (can.get_received_data(frame))
@@ -103,11 +112,13 @@ void Gripper::gripper_run()
         {
             ACTUATION_ON = true;
             HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_SET);
+            // serv2.init();
         }
         else if (memcmp(frame.data, EXIT_MIT, 8) == 0)
         {
             ACTUATION_ON = false;
             HAL_GPIO_WritePin(LED1_GPIO_Port, LED1_Pin, GPIO_PIN_RESET);
+            // serv2.deinit();
         }
 
         /* Recieved frame parsing */
@@ -121,9 +132,13 @@ void Gripper::gripper_run()
         temp = uint_to_float(temp_var, -12.5, 12.5, 16);
 
         if (temp >= 10.0f && temp < 11.0f)
+        {
             grab_spearhead();
+        }
         else if (temp >= 11.0f && temp < 12.0f)
             release_spearhead();
+        // else if (temp >= 1.0f && temp < 2.0f)
+        //     serv2.deinit();
 
         /* Transmission frame packing */
         // Byte 0: Motor ID
@@ -134,9 +149,9 @@ void Gripper::gripper_run()
         // Byte 7 : Error Code (uint8_t)
 
         uint8_t response_frame[CAN_MAX_DATA_SIZE] = {0};
-        
+
         temp = process_prox_data();
-        temp_var = float_to_uint(current_angle, -12.5, 12.5, 16);
+        temp_var = float_to_uint(temp, -12.5, 12.5, 16);
 
         response_frame[1] = (temp_var >> 8) & 0xFF;
         response_frame[2] = temp_var & 0xFF;
