@@ -71,13 +71,14 @@ void Gripper::grab_test()
 
 void Gripper::grab_spearhead()
 {
-    serv2.set_pose(15.0f);
+    serv2.set_pose(45.0f);
+    // serv2.set_pose(46.0f);
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_SET);
 }
 
 void Gripper::release_spearhead()
 {
-    serv2.set_pose(-25.0f);
+    serv2.set_pose(0.0f);
     HAL_GPIO_WritePin(LED2_GPIO_Port, LED2_Pin, GPIO_PIN_RESET);
 }
 
@@ -87,7 +88,7 @@ void Gripper::gripper_run()
         return;
     robot_loop_tick = HAL_GetTick();
 
-    // if (HAL_GPIO_ReadPin(prox3_GPIO_Port, prox3_Pin))
+    // if (HAL_GPIO_ReadPin(prox1_GPIO_Port, prox1_Pin))
     // {
     //     grab_spearhead();
     // }
@@ -96,7 +97,6 @@ void Gripper::gripper_run()
     //     release_spearhead();
     // }
 
-    // grab_test();
 
     /* Data RX-TX from CAN Bus */
     if (can.get_received_data(frame))
@@ -136,7 +136,9 @@ void Gripper::gripper_run()
             grab_spearhead();
         }
         else if (temp >= 11.0f && temp < 12.0f)
+        {
             release_spearhead();
+        }
         // else if (temp >= 1.0f && temp < 2.0f)
         //     serv2.deinit();
 
